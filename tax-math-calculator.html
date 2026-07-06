@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Tax Math — 1099 Calculator</title>
+<style>
+:root{
+  --paper:#FAF8F4; --ink:#1C1A17; --pencil:#6B665E; --faint:#DCD7CD;
+  --base:#2a78d6; --newc:#1baf7a; --chalk:#B4372F; --card:#FFFFFF;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+body{background:var(--paper); color:var(--ink); font-family:Helvetica,Arial,sans-serif; font-size:16px; line-height:1.5; padding-bottom:48px;}
+.wrap{max-width:460px; margin:0 auto; padding:20px 16px;}
+.display{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-weight:700; letter-spacing:.01em;}
+.num{font-variant-numeric:tabular-nums;}
+header{padding:8px 0 14px; border-bottom:2px solid var(--ink); margin-bottom:14px;}
+header .eyebrow{font-size:12px; text-transform:uppercase; letter-spacing:.14em; color:var(--pencil);}
+header h1{font-size:30px; line-height:1.1; margin-top:2px;}
+
+.hero{background:var(--ink); color:#fff; border-radius:12px; padding:16px; margin-bottom:14px;}
+.hero .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.12em; opacity:.75;}
+.hero .big{font-size:34px; font-weight:700; margin-top:2px;}
+.hero .sub{font-size:13px; opacity:.85; margin-top:4px;}
+
+.grid2{display:flex; gap:10px; margin-bottom:14px;}
+.res{flex:1; background:var(--card); border:1px solid var(--faint); border-radius:10px; padding:10px 12px;}
+.res .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--pencil);}
+.res .val{font-size:20px; font-weight:700; margin-top:2px;}
+.res .sub{font-size:12px; color:var(--pencil); margin-top:1px;}
+
+.ctl{background:var(--card); border:1px solid var(--faint); border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+.ctl label{font-size:14px; font-weight:700; display:block;}
+.ctl .hint{font-size:12px; color:var(--pencil); margin:2px 0 8px;}
+.ctl input{width:100%; height:44px; font-size:17px; padding:0 12px; border:1px solid var(--faint); border-radius:8px; background:#fff; color:var(--ink); text-align:right;}
+
+.breakdown{background:var(--card); border:1px solid var(--faint); border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+.brow{display:flex; justify-content:space-between; font-size:14px; padding:5px 0; border-bottom:1px dashed var(--faint);}
+.brow:last-child{border-bottom:none;}
+.brow .k{color:var(--pencil);}
+.brow .v{font-weight:700;}
+.brow.total .k, .brow.total .v{color:var(--ink); font-size:15px;}
+.brow.sub .k{padding-left:12px; font-size:13px;}
+.brow.sub .v{font-weight:400; font-size:13px;}
+
+.quarters{margin-bottom:10px;}
+.q{display:flex; justify-content:space-between; align-items:center; background:var(--card); border:1px solid var(--faint); border-left:5px solid var(--base); border-radius:10px; padding:10px 14px; margin-bottom:8px;}
+.q .d{font-size:14px; font-weight:700;}
+.q .d span{display:block; font-size:12px; font-weight:400; color:var(--pencil);}
+.q .amt{font-size:20px; font-weight:700;}
+.note{font-size:12.5px; color:var(--pencil); line-height:1.6; margin-top:4px;}
+.safeharbor{font-size:13px; color:var(--ink); background:#EFEBE3; border-radius:8px; padding:10px 12px; margin-top:8px; display:none; line-height:1.5;}
+footer{margin-top:16px; font-size:11.5px; color:var(--pencil); line-height:1.6; border-top:1px dashed var(--faint); padding-top:10px;}
+h2.display{font-size:17px; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow display">2026 · 1099 · single filer · Tennessee</div>
+  <h1 class="display">The Tax Math</h1>
+</header>
+
+<div class="hero">
+  <div class="lbl">Set aside from every invoice</div>
+  <div class="big num" id="setAside">22%</div>
+  <div class="sub num" id="setAsideSub">$220 of every $1,000, into the tax account the day it's paid</div>
+</div>
+
+<div class="grid2">
+  <div class="res"><div class="lbl">Total tax bill</div><div class="val num" id="totalTax">$0</div><div class="sub num" id="effRate">0% of gross</div></div>
+  <div class="res"><div class="lbl">Deductions save you</div><div class="val num" id="savings" style="color:#0F8A61;">$0</div><div class="sub">vs. claiming nothing</div></div>
+</div>
+
+<h2 class="display">Your numbers</h2>
+<div class="ctl">
+  <label for="gross">Projected 2026 gross income</label>
+  <div class="hint">Every invoice for the year. Grab the annual number from the Big Picture calculator.</div>
+  <input type="number" id="gross" value="35000" step="500" min="0" inputmode="numeric">
+</div>
+<div class="ctl">
+  <label for="exp">Business expenses (not reimbursed)</label>
+  <div class="hint">Tools, saws, blades, insurance, phone %, supplies. Only what nobody paid you back for.</div>
+  <input type="number" id="exp" value="2500" step="100" min="0" inputmode="numeric">
+</div>
+<div class="ctl">
+  <label for="miles">Business miles</label>
+  <div class="hint">Between job sites, supply runs, quotes. 72.5¢ each for 2026. Worth: <span class="num" id="mileVal">$0</span></div>
+  <input type="number" id="miles" value="5000" step="100" min="0" inputmode="numeric">
+</div>
+<div class="ctl">
+  <label for="paid">Estimated payments already sent to the IRS</label>
+  <div class="hint">If nothing yet, leave at 0.</div>
+  <input type="number" id="paid" value="0" step="50" min="0" inputmode="numeric">
+</div>
+<div class="ctl">
+  <label for="prior">2025 total tax (optional)</label>
+  <div class="hint">Line 24 on last year's 1040. Unlocks the penalty safe-harbor number below.</div>
+  <input type="number" id="prior" step="50" min="0" inputmode="numeric" placeholder="from last year's return">
+</div>
+
+<h2 class="display">Where it goes</h2>
+<div class="breakdown">
+  <div class="brow"><span class="k">Gross income</span><span class="v num" id="bGross">$0</span></div>
+  <div class="brow"><span class="k">− Deductions (expenses + miles)</span><span class="v num" id="bDed">$0</span></div>
+  <div class="brow"><span class="k">= Net profit (what gets taxed)</span><span class="v num" id="bNet">$0</span></div>
+  <div class="brow"><span class="k">Self-employment tax (15.3%)</span><span class="v num" id="bSE">$0</span></div>
+  <div class="brow"><span class="k">Federal income tax</span><span class="v num" id="bInc">$0</span></div>
+  <div class="brow sub"><span class="k">after $16,100 standard deduction</span><span class="v">automatic</span></div>
+  <div class="brow sub"><span class="k">after 20% QBI deduction</span><span class="v">automatic</span></div>
+  <div class="brow sub"><span class="k">Tennessee state income tax</span><span class="v">$0 — none exists</span></div>
+  <div class="brow total"><span class="k">Total owed for 2026</span><span class="v num" id="bTotal">$0</span></div>
+</div>
+
+<h2 class="display">Catch-up plan</h2>
+<div class="quarters">
+  <div class="q"><div class="d">Sept 15, 2026<span>Q3 estimated payment</span></div><div class="amt num" id="q3">$0</div></div>
+  <div class="q"><div class="d">Jan 15, 2027<span>Q4 estimated payment</span></div><div class="amt num" id="q4">$0</div></div>
+  <div class="q" style="border-left-color:#1baf7a;"><div class="d">April 15, 2027<span>File + settle the rest</span></div><div class="amt num" id="april">$0</div></div>
+</div>
+<p class="note">Pay online in 5 minutes at <b>directpay.irs.gov</b> — choose "Estimated Tax (1040-ES)" and tax year 2026. No forms, no account needed.</p>
+<div class="safeharbor" id="shBox"></div>
+
+<footer>Estimate only — single filer, standard deduction, carpentry as sole income, 2026 federal rules (SE tax 15.3% on 92.35% of net profit; $16,100 standard deduction; 20% QBI deduction; 10/12/22/24% brackets). Real returns vary; this is planning math, not tax advice. Numbers save on this device only.</footer>
+</div>
+
+<script>
+var mem = {};
+var store = {
+  get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]||null; } },
+  set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+};
+var IDS = ['gross','exp','miles','paid','prior'];
+(function load(){
+  var raw = store.get('taxmath');
+  if(raw){ try{ var p = JSON.parse(raw);
+    IDS.forEach(function(id){ if(p[id]!==undefined && p[id]!==null && p[id]!=='') document.getElementById(id).value = p[id]; });
+  }catch(e){} }
+})();
+function save(){
+  var out = {};
+  IDS.forEach(function(id){ out[id] = document.getElementById(id).value; });
+  store.set('taxmath', JSON.stringify(out));
+}
+function fmt(n){ return '$' + Math.round(n).toLocaleString('en-US'); }
+function num(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+
+var STD = 16100;
+var BRACKETS = [[12400,0.10],[50400,0.12],[105700,0.22],[201775,0.24],[256225,0.32],[640600,0.35],[Infinity,0.37]];
+var SS_CAP = 184500;
+
+function incomeTax(taxable){
+  var tax = 0, prev = 0;
+  for(var i=0;i<BRACKETS.length;i++){
+    var top = BRACKETS[i][0], rate = BRACKETS[i][1];
+    if(taxable > prev){ tax += (Math.min(taxable, top) - prev) * rate; prev = top; }
+    else break;
+  }
+  return tax;
+}
+function fullTax(netProfit){
+  if(netProfit < 400) return {se:0, inc:0, total:0};
+  var seBase = netProfit * 0.9235;
+  var se = Math.min(seBase, SS_CAP) * 0.124 + seBase * 0.029;
+  var agi = netProfit - se/2;
+  var taxableBeforeQBI = Math.max(agi - STD, 0);
+  var qbi = 0.20 * Math.min(Math.max(netProfit - se/2, 0), taxableBeforeQBI);
+  var taxable = Math.max(taxableBeforeQBI - qbi, 0);
+  var inc = incomeTax(taxable);
+  return {se:se, inc:inc, total:se+inc};
+}
+
+function render(){
+  var gross = num('gross'), exp = num('exp'), miles = num('miles'), paid = num('paid');
+  var mileDed = miles * 0.725;
+  document.getElementById('mileVal').textContent = fmt(mileDed);
+  var ded = Math.min(exp + mileDed, gross);
+  var net = Math.max(gross - ded, 0);
+
+  var t = fullTax(net);
+  var t0 = fullTax(gross);
+  var savings = Math.max(t0.total - t.total, 0);
+
+  var pct = gross > 0 ? (t.total / gross) * 100 : 0;
+  var safePct = Math.min(Math.max(Math.ceil((pct + 3) / 5) * 5, 10), 40);
+  if(gross === 0){ safePct = 0; }
+
+  document.getElementById('setAside').textContent = safePct + '%';
+  document.getElementById('setAsideSub').textContent = fmt(safePct * 10) + ' of every $1,000, into the tax account the day it\u2019s paid';
+  document.getElementById('totalTax').textContent = fmt(t.total);
+  document.getElementById('effRate').textContent = (Math.round(pct * 10) / 10) + '% of gross';
+  document.getElementById('savings').textContent = fmt(savings);
+
+  document.getElementById('bGross').textContent = fmt(gross);
+  document.getElementById('bDed').textContent = '\u2212 ' + fmt(ded);
+  document.getElementById('bNet').textContent = fmt(net);
+  document.getElementById('bSE').textContent = fmt(t.se);
+  document.getElementById('bInc').textContent = fmt(t.inc);
+  document.getElementById('bTotal').textContent = fmt(t.total);
+
+  var remaining = Math.max(t.total - paid, 0);
+  var q3 = remaining / 2, q4 = remaining / 2;
+  document.getElementById('q3').textContent = fmt(q3);
+  document.getElementById('q4').textContent = fmt(q4);
+  document.getElementById('april').textContent = fmt(0) + ' left';
+
+  var prior = num('prior');
+  var box = document.getElementById('shBox');
+  if(document.getElementById('prior').value !== '' && !isNaN(prior)){
+    var required = Math.min(0.9 * t.total, prior);
+    var stillNeed = Math.max(required - paid, 0);
+    box.style.display = 'block';
+    box.innerHTML = '<b>Safe harbor:</b> penalties stop entirely once ' + fmt(required) +
+      ' is paid in during 2026 (the lesser of 90% of this year\u2019s tax or 100% of last year\u2019s ' + fmt(prior) + '). ' +
+      (stillNeed > 0 ? 'Still needed for that: <b>' + fmt(stillNeed) + '</b> across the two dates above. Anything beyond it can wait until April penalty-free \u2014 but the full ' + fmt(remaining) + ' is due eventually either way.' : 'Already covered \u2014 no penalty. The rest is simply due by April 15.');
+  } else {
+    box.style.display = 'none';
+  }
+  save();
+}
+IDS.forEach(function(id){ document.getElementById(id).addEventListener('input', render); });
+render();
+</script>
+</body>
+</html>
